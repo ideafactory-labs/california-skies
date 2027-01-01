@@ -8,7 +8,20 @@
 
 ## What it is
 
-See the idea file. Agents replace this section as the project takes shape.
+A browser game: fly a small plane over the real hills and coast of the San Francisco Bay
+Area and Marin, on a laptop or a phone. Built so far: **step 1, it flies** (see the idea
+file's build order). Next: trees, fog, sound and time of day, then places to discover.
+
+| Where | What |
+|---|---|
+| `site/js/flight.js` | the flight model: pure, deterministic, tested in Node |
+| `site/js/terrain.js` | the baked elevation grid: heights for collision and for the mesh |
+| `site/js/world.js`, `look.js`, `plane.js` | land, sea, sky, bridge, skyline; the shared light and haze; the plane |
+| `site/js/input.js`, `main.js` | keyboard and touch; the loop, camera, crash and respawn |
+| `tools/bake_terrain.py` | downloads open elevation data and bakes `site/terrain/` (needs numpy, Pillow) |
+| `test/` | Node tests, and `test/browser/fly.mjs`, which plays the page at three screen sizes |
+
+To play locally: `python3 -m http.server -d site` and open http://localhost:8000.
 
 ## Working on it
 

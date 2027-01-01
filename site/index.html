@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>California Skies</title>
+<meta name="description" content="Fly a small plane over the real hills and coast of California, in your browser.">
+<meta name="theme-color" content="#f2b277">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23274359'/%3E%3Ccircle cx='16' cy='17' r='8' fill='%23ffc46b'/%3E%3Cpath d='M0 23q8-7 16-2t16-3v14H0z' fill='%23ee6a2c'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="js/main.js"></script>
+</head>
+<body data-mode="loading">
+<canvas id="view" tabindex="-1" aria-label="The view from behind your plane"></canvas>
+<div id="flash"></div>
+
+<div class="hud" id="dials">
+  <div><b id="speed">0</b><span>mph</span></div>
+  <div><b id="height">0</b><span>feet</span></div>
+  <div><b id="compass">E</b><span>heading</span></div>
+</div>
+<button class="hud round" id="pause" aria-label="Pause">
+  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 5h3.4v14H7zM13.6 5H17v14h-3.4z" fill="currentColor"/></svg>
+</button>
+<p class="hud note" id="edge">Edge of the map. Turning you back.</p>
+<div class="hud note" id="hint">
+  <span class="keys"><kbd>&larr;</kbd><kbd>&rarr;</kbd> turn <kbd>&uarr;</kbd><kbd>&darr;</kbd> climb and dive <kbd>Space</kbd> boost</span>
+  <span class="thumbs">Left thumb steers. Right thumb boosts.</span>
+</div>
+
+<div class="hud touch" id="stick"><i><i id="knob"></i></i></div>
+<div class="hud touch" id="throttle" role="presentation"><i id="fill"></i><span>Speed</span></div>
+<button class="hud touch" id="boost">Boost</button>
+
+<main id="title">
+  <h1>California Skies</h1>
+  <p>A little plane, a low sun, and the whole Bay Area below.</p>
+  <button class="go" id="fly">Fly</button>
+  <div class="load" aria-hidden="true"><i id="bar"></i></div>
+</main>
+<section id="menu" aria-label="Paused">
+  <h2>Paused</h2>
+  <button class="go" id="resume">Keep flying</button>
+  <button class="plain" id="restart">Start over at the Golden Gate</button>
+  <label><input type="checkbox" id="invert"> Invert climb and dive</label>
+  <dl class="keys">
+    <dt><kbd>&larr;</kbd> <kbd>&rarr;</kbd> or <kbd>A</kbd> <kbd>D</kbd></dt><dd>Turn</dd>
+    <dt><kbd>&uarr;</kbd> <kbd>&darr;</kbd> or <kbd>W</kbd> <kbd>S</kbd></dt><dd>Climb, dive</dd>
+    <dt><kbd>E</kbd> <kbd>Q</kbd></dt><dd>Faster, slower</dd>
+    <dt><kbd>Space</kbd></dt><dd>Boost</dd>
+    <dt><kbd>P</kbd></dt><dd>Pause</dd>
+  </dl>
+  <small>Terrain: <a href="https://registry.opendata.aws/terrain-tiles/" rel="noopener" target="_blank">AWS Terrain Tiles</a> (USGS 3DEP, SRTM, GMTED, ETOPO1). Drawn with <a href="https://threejs.org" rel="noopener" target="_blank">three.js</a>. A game, not for real navigation.</small>
+</section>
+<section id="error" role="alert"><h2>The plane won&rsquo;t start</h2><p id="why"></p><button class="go" onclick="location.reload()">Try again</button></section>
+<noscript><section style="display:grid">This game needs JavaScript.</section></noscript>
+</body>
+</html>
