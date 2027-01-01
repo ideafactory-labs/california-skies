@@ -16,10 +16,20 @@ file's build order). Next: trees, fog, sound and time of day, then places to dis
 |---|---|
 | `site/js/flight.js` | the flight model: pure, deterministic, tested in Node |
 | `site/js/terrain.js` | the baked elevation grid: heights for collision and for the mesh |
-| `site/js/world.js`, `look.js`, `plane.js` | land, sea, sky, bridge, skyline; the shared light and haze; the plane |
+| `site/js/world.js`, `look.js`, `plane.js` | land, sea, sky, buildings, trees, bridges, and loading them as you fly; the shared light and haze; the plane |
 | `site/js/input.js`, `main.js` | keyboard and touch; the loop, camera, crash and respawn |
-| `tools/bake_terrain.py` | downloads open elevation data and bakes `site/terrain/` (needs numpy, Pillow) |
+| `site/js/buildings.js` | reads the packed building files |
+| `tools/bake.py` | downloads open data and bakes `site/world/` (see its header) |
 | `test/` | Node tests, and `test/browser/fly.mjs`, which plays the page at three screen sizes |
+
+**The world is real.** The ground is a cloud-free Copernicus Sentinel-2 photo from 15 October
+2026 over 30 m elevation data. Nearly 1.9 million buildings stand at their true position,
+size and height (Overture Maps). Trees grow where the photo is dark and green. Heights are
+drawn 1.25x taller than life. It is all baked into the repo: about 46 MB, of which 11 MB
+loads before flying and the rest as you get near.
+
+Credits: contains modified Copernicus Sentinel data 2026; (c) OpenStreetMap contributors and
+Overture Maps Foundation (ODbL); AWS Terrain Tiles (USGS 3DEP, SRTM, GMTED, ETOPO1).
 
 To play locally: `python3 -m http.server -d site` and open http://localhost:8000.
 

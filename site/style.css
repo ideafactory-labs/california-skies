@@ -42,7 +42,7 @@ h2 { font-size: 40px; line-height: 1.1; letter-spacing: -.02em; }
 label { display: flex; gap: 10px; align-items: center; min-height: 44px; cursor: pointer; }
 input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--poppy); }
 dl { display: grid; grid-template-columns: auto auto; gap: 7px 18px; text-align: left; } dt { text-align: right; } dd { margin: 0; }
-small { font-size: 13px; max-width: 44ch; margin-top: 8px; color: #fff4e0d9; }
+small { font-size: 13px; max-width: 52ch; margin-top: 8px; color: #fff4e0d9; }
 
 @media (pointer: coarse) {
   .keys { display: none; } .thumbs { display: inline; }
