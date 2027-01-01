@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { newPlane, step, P } from '../src/flight.js';
+import { newPlane, step, P } from '../site/js/flight.js';
 
 const run = (s, input, secs, terrain, dt = 1 / 60) => {
   for (let i = 0; i < Math.round(secs / dt); i++) step(s, input, dt, terrain);
