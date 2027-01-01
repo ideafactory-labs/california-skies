@@ -23,7 +23,7 @@ export class World {
       const x = c * this.size - terrain.width / 2, z = r * this.size - terrain.depth / 2;  // north-west corner
       this.chunks.push({ c, r, x, z, stride: 0, mesh: null, water: false, photo: null, built: null, busy: 0 });
     }
-    this.loading = 0;
+    this.loading = 0; this.idle = false;
     this.sky = sky(); this.sea = sea(terrain); this.clouds = clouds(terrain);
     scene.add(this.sky, this.sea, this.clouds, bridges(terrain));
     this.towers = fetch(`world/${terrain.region}/towers.json`).then((r) => r.json()).then((list) => scene.add(towers(terrain, list)));
@@ -56,11 +56,12 @@ export class World {
       if (ch.built) this.showBuilt(ch, p);
     }
     if (due) this.build(due[1], due[2]);
+    this.idle = !next;
     if (next && this.loading < 4) this.fetch(next[1], next[0]);
   }
 
   // True once everything close by has arrived; used by the loading screen and the tests.
-  get settled() { return this.loading === 0; }
+  get settled() { return this.idle && this.loading === 0; }
 
   build(ch, stride) {
     const { chunk } = this.terrain, d = this.terrain.patch(ch.c * chunk, ch.r * chunk, chunk, stride);
