@@ -88,11 +88,11 @@ async function play(name, options) {
   await page.evaluate(() => game.freeze());
   const most = options.hasTouch ? 600000 : 1000000;
   for (const [what, ...at] of [['bridge', -122.515, 37.826, 330, 1.75], ['city', -122.425, 37.806, 420, 2.23], ['tamalpais', -122.585, 37.885, 420, 0.35], ['coast', -122.68, 37.93, 500, 2.4]]) {
-    // Draw until the photos and buildings around this place have arrived.
+    // Wait, without the cost of drawing, until the photos and buildings around have arrived.
     const cost = await page.evaluate(async (a) => {
-      for (let calm = 0, left = 400; calm < 3 && left; left--) {
-        game.put(...a); game.draw(0.001);
-        await new Promise((r) => setTimeout(r, 25));
+      for (let calm = 0, until = performance.now() + 60000; calm < 4 && performance.now() < until;) {
+        game.put(...a);
+        await new Promise((r) => setTimeout(r, 15));
         calm = game.settled ? calm + 1 : 0;
       }
       game.put(...a); game.draw(0.001);
