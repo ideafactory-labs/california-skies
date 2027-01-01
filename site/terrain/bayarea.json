@@ -1,0 +1,11 @@
+{
+  "name": "San Francisco Bay Area and Marin",
+  "cols": 2304,
+  "rows": 2048,
+  "zoom": 11,
+  "tileX": 323,
+  "tileY": 788,
+  "unit": 0.25,
+  "cell": 60.438,
+  "source": "AWS Terrain Tiles (Mapzen, Tilezen): USGS 3DEP, SRTM, GMTED, ETOPO1"
+}

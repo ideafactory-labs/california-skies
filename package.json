@@ -1,1 +1,6 @@
-{ "name": "california-skies", "private": true, "type": "module" }
+{
+  "name": "california-skies",
+  "private": true,
+  "type": "module",
+  "devDependencies": { "playwright-core": "1.66.0" }
+}
