@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { decode, chunkIndex, EXAGGERATION } from '../site/js/terrain.js';
 
-const dir = new URL('../site/terrain/', import.meta.url);
-const meta = JSON.parse(readFileSync(new URL('bayarea.json', dir)));
-const t = await decode(meta, readFileSync(new URL('bayarea.bin', dir)));
+const dir = new URL('../site/world/bayarea/', import.meta.url);
+const meta = JSON.parse(readFileSync(new URL('region.json', dir)));
+const t = await decode(meta, readFileSync(new URL('ground.bin', dir)));
 
 // The highest sample within `m` metres: a 60 m grid rarely lands exactly on a summit.
 const peak = (lon, lat, m = 400) => {
@@ -37,12 +37,12 @@ test('the surface you hit is the surface you see', () => {
 });
 
 test('neighbouring chunks share their edge exactly', () => {
-  const a = t.chunk(1024, 640, 128, 1), b = t.chunk(1152, 640, 128, 1), n = 129;
+  const a = t.patch(2048, 1280, 256, 2), b = t.patch(2304, 1280, 256, 2), n = 129;
   for (let r = 0; r < n; r++) for (let k = 0; k < 3; k++) {
     assert.equal(a.pos[(r * n + n - 1) * 3 + k], b.pos[r * n * 3 + k]);
   }
 });
 
 test('chunk triangles stay inside the vertex list', () => {
-  for (const n of [17, 33, 65, 129]) assert.ok(Math.max(...[...chunkIndex(n)].slice(-5000)) < n * n + 4 * n);
+  for (const n of [17, 33, 65, 129, 257]) assert.ok(Math.max(...[...chunkIndex(n)].slice(-5000)) < n * n + 4 * n);
 });

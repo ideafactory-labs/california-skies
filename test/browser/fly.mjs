@@ -8,7 +8,7 @@ import { chromium } from 'playwright-core';
 
 const site = new URL('../../site/', import.meta.url);
 const types = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json' };
-let bytes = 0;
+let bytes = 0, start = 0;
 const server = createServer(async (req, res) => {
   const path = new URL(req.url, 'http://x').pathname.slice(1) || 'index.html';
   try {
@@ -31,7 +31,7 @@ const sizes = {
 
 async function play(name, options) {
   const context = await browser.newContext(options), page = await context.newPage(), problems = [];
-  page.on('console', (m) => m.type() === 'error' && problems.push(m.text()));
+  page.on('console', (m) => (m.type() === 'error' || /^scenery:/.test(m.text())) && problems.push(m.text()));
   page.on('pageerror', (e) => problems.push(e.message));
   page.on('request', (r) => { if (!r.url().startsWith(home) && !/^(data|blob):/.test(r.url())) problems.push(`outside request: ${r.url()}`); });
   const state = () => page.evaluate(() => game.state);
@@ -39,6 +39,7 @@ async function play(name, options) {
 
   await page.goto(home);
   await page.waitForSelector('body[data-mode=title]', { timeout: 60000 });
+  if (!start) start = bytes;
   await shot('title');
 
   // One tap and it's flying, toward the bridge.
@@ -75,7 +76,7 @@ async function play(name, options) {
   await page.click('#resume');
 
   // Fly into a hillside: a puff, and back in the air within two seconds of game time.
-  await page.evaluate(() => game.put(-122.5965, 37.9238, 1420, 0, -0.9));
+  await page.evaluate(() => game.put(-122.5965, 37.9238, 1250, 0, -0.9));
   await page.evaluate(() => { dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowDown' })); });
   await page.waitForFunction(() => game.state.crashed, null, { timeout: 30000 });
   const hit = (await state()).time;
@@ -85,11 +86,23 @@ async function play(name, options) {
 
   // What a frame costs, and how it looks, in the busiest places.
   await page.evaluate(() => game.freeze());
-  for (const [what, ...at] of [['bridge', -122.515, 37.826, 330, 1.75], ['marin', -122.62, 37.872, 900, 0.52], ['city', -122.47, 37.835, 700, 2.18], ['coast', -122.68, 37.93, 500, 2.4]]) {
-    const cost = await page.evaluate((a) => { game.put(...a); game.draw(0.016); return game.cost; }, at);
+  const most = options.hasTouch ? 600000 : 1000000;
+  for (const [what, ...at] of [['bridge', -122.515, 37.826, 330, 1.75], ['city', -122.425, 37.806, 420, 2.23], ['tamalpais', -122.585, 37.885, 420, 0.35], ['coast', -122.68, 37.93, 500, 2.4]]) {
+    // Draw until the photos and buildings around this place have arrived.
+    const cost = await page.evaluate(async (a) => {
+      for (let calm = 0, left = 400; calm < 3 && left; left--) {
+        game.put(...a); game.draw(0.001);
+        await new Promise((r) => setTimeout(r, 25));
+        calm = game.settled ? calm + 1 : 0;
+      }
+      game.put(...a); game.draw(0.001);
+      return { ...game.cost, settled: game.settled };
+    }, at);
     await shot(what);
     console.log(`${name} ${what}: ${cost.calls} draw calls, ${cost.triangles} triangles`);
-    assert.ok(cost.calls < 250 && cost.triangles < 400000, `${what} is over budget`);
+    assert.ok(cost.settled, `${what}: scenery did not finish loading`);
+    assert.ok(cost.calls < 300 && cost.triangles < most, `${what} is over budget`);
+    if (what === 'city') assert.ok(cost.triangles > 200000, 'the city has buildings');
   }
   assert.deepEqual(problems, []);
   await context.close();
@@ -97,8 +110,8 @@ async function play(name, options) {
 
 try {
   await play('laptop', sizes.laptop);
-  assert.ok(bytes < 12e6, `${bytes} bytes to start`);
-  console.log(`download: ${(bytes / 1e6).toFixed(1)} MB before compression`);
+  assert.ok(start < 14e6, `${start} bytes to start`);
+  console.log(`download before flying: ${(start / 1e6).toFixed(1)} MB`);
   await Promise.all([play('phone', sizes.phone), play('phone-sideways', sizes['phone-sideways'])]);
   console.log('browser ok');
 } finally { await browser.close(); server.close(); }

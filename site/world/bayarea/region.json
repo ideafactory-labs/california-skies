@@ -1,0 +1,12 @@
+{
+  "name": "San Francisco Bay Area and Marin",
+  "cols": 4608,
+  "rows": 4096,
+  "zoom": 12,
+  "tileX": 646,
+  "tileY": 1576,
+  "unit": 0.5,
+  "cell": 30.219,
+  "chunk": 256,
+  "blocks": 8
+}

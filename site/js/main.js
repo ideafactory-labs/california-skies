@@ -7,6 +7,13 @@ import { Input } from './input.js';
 
 const $ = (id) => document.getElementById(id);
 const TICK = 1 / 120;
+const photo = async (path) => {
+  const res = await fetch(path);
+  if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
+  const t = new THREE.Texture(await createImageBitmap(await res.blob(), { colorSpaceConversion: 'none' }));
+  t.flipY = false; t.anisotropy = 8; t.needsUpdate = true;
+  return t;
+};
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const store = {  // remembered per device; the game works without it
   get(k) { try { return localStorage.getItem(`california-skies.${k}`); } catch { return null; } },
@@ -18,7 +25,9 @@ async function boot() {
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;  // colours are authored in display space
   const terrain = await loadTerrain('bayarea', (f) => { $('bar').style.width = `${f * 90}%`; });
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, 1, 2, 100000);
-  const world = new World(scene, terrain), craft = buildPlane();
+  const overview = await photo('world/bayarea/photo.webp');
+  const light = matchMedia('(pointer: coarse)').matches;  // phones and tablets get a shorter view
+  const world = new World(scene, terrain, overview, { light }), craft = buildPlane();
   const shadow = makeShadow(), streaks = makeStreaks(), puff = makePuff();
   scene.add(craft, shadow, streaks, puff);
   const input = new Input({ stick: $('stick'), knob: $('knob'), boost: $('boost'), throttle: $('throttle'), fill: $('fill') });
@@ -150,6 +159,7 @@ async function boot() {
   };
 
   snapCamera(); follow(1, false); world.update(camera, 0, true);
+  await world.towers;
   renderer.compile(scene, camera);
   $('bar').style.width = '100%';
   show('title');
@@ -168,6 +178,7 @@ async function boot() {
       plane = Object.assign(newPlane(p.x, height, p.z, heading), { pitch }); trail = []; crashedAt = 0;
       snapCamera(); follow(1, false); world.update(camera, time, true);
     },
+    get settled() { return world.settled; },
     freeze() { renderer.setAnimationLoop(null); }, draw,
   };
 }

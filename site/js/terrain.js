@@ -1,11 +1,12 @@
 // The baked elevation grid: decoding, height queries and mesh data. No drawing, so the
 // same code runs in Node for the tests. Collision and the mesh read the same numbers.
-export const EXAGGERATION = 1.6;  // heights are drawn 1.6x taller than life, like a poster
+export const EXAGGERATION = 1.25;  // heights are drawn a little taller than life
+const FINE = 16;                   // world heights are kept in sixteenths of a metre
 
 export class Terrain {
   constructor(meta, heights, coast) {
     Object.assign(this, meta);
-    this.real = heights;   // metres above the sea, 0 is water
+    this.real = heights;   // in `unit` metres above the sea, 0 is water
     this.coast = coast;    // cells to the sea: 0 is water, 255 is far inland
     this.width = this.cols * this.cell;
     this.depth = this.rows * this.cell;
@@ -30,17 +31,17 @@ export class Terrain {
   }
 
   // Real elevation in metres, and the world height of the surface you can hit.
-  metresAt(x, z) { return this.sample(this.real, x, z); }
-  heightAt(x, z) { return Math.max(0, this.sample(this.y, x, z)); }
+  metresAt(x, z) { return this.sample(this.real, x, z) * this.unit; }
+  heightAt(x, z) { return Math.max(0, this.sample(this.y, x, z) / FINE); }
 
   // Vertices for one square chunk, `cells` wide from grid column c0, row r0, keeping every
   // `stride`-th sample, with a skirt around the edge that hides gaps between detail levels.
-  chunk(c0, r0, cells, stride) {
+  patch(c0, r0, cells, stride) {
     const { cols, rows, cell, y } = this, n = cells / stride + 1;
     const total = n * n + 4 * n;
     const pos = new Float32Array(total * 3), nor = new Int8Array(total * 4), coast = new Uint8Array(total * 4);
     let land = false, lo = Infinity, hi = -Infinity;
-    const at = (c, r) => y[Math.min(Math.max(r, 0), rows - 1) * cols + Math.min(Math.max(c, 0), cols - 1)];
+    const at = (c, r) => y[Math.min(Math.max(r, 0), rows - 1) * cols + Math.min(Math.max(c, 0), cols - 1)] / FINE;
     const put = (k, c, r, drop) => {
       const h = at(c, r), w = Math.max(1, stride >> 1);
       pos[k * 3] = (c + 0.5 - cols / 2) * cell; pos[k * 3 + 1] = h - drop; pos[k * 3 + 2] = (r + 0.5 - rows / 2) * cell;
@@ -75,14 +76,14 @@ export function chunkIndex(n) {
     q(s + 2 * n + i, i * n, s + 2 * n + i + 1, (i + 1) * n);                          // west
     q(i * n + n - 1, s + 3 * n + i, (i + 1) * n + n - 1, s + 3 * n + i + 1);          // east
   }
-  return new Uint16Array(idx);
+  return s + 4 * n > 65535 ? new Uint32Array(idx) : new Uint16Array(idx);
 }
 
-// World heights. The grid's shoreline is a staircase of 60 m squares; easing the cells on
+// World heights. The grid's shoreline is a staircase of 30 m squares; easing the cells on
 // either side of it through zero gives smooth beaches. Inland heights are untouched.
-function shapeShore({ cols, rows, real }) {
+function shapeShore({ cols, rows, real, unit }) {
   // Share of land in the 5x5 cells around each cell, as two quick one-way passes.
-  const row = new Uint8Array(real.length), near = new Uint8Array(real.length), y = new Float32Array(real.length);
+  const row = new Uint8Array(real.length), near = new Uint8Array(real.length), y = new Int16Array(real.length);
   const at = (v, max) => Math.min(Math.max(v, 0), max - 1);
   for (let r = 0; r < rows; r++) {
     const o = r * cols;
@@ -102,9 +103,9 @@ function shapeShore({ cols, rows, real }) {
     }
   }
   for (let i = 0; i < y.length; i++) {
-    const h = real[i], s = near[i] / 25;
-    y[i] = h <= 0 ? Math.min(-0.5, (s - 0.62) * 60)
-      : s === 1 ? h * EXAGGERATION : Math.max(0.4, Math.min(h * EXAGGERATION, (s - 0.36) * 105));
+    const h = real[i] * unit, s = near[i] / 25;
+    y[i] = FINE * (h <= 0 ? Math.min(-0.5, (s - 0.62) * 45)
+      : s === 1 ? h * EXAGGERATION : Math.max(0.4, Math.min(h * EXAGGERATION, (s - 0.36) * 75)));
   }
   return y;
 }
@@ -112,12 +113,12 @@ function shapeShore({ cols, rows, real }) {
 export async function decode(meta, bytes) {
   const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
   const raw = new Uint8Array(await new Response(stream).arrayBuffer());
-  const { cols, rows, unit } = meta, n = cols * rows;
+  const { cols, rows } = meta, n = cols * rows;
   if (raw.length !== n * 3) throw new Error(`terrain file has ${raw.length} bytes, expected ${n * 3}`);
-  const h = new Float32Array(n);
+  const h = new Uint16Array(n);
   for (let r = 0, i = 0; r < rows; r++) for (let c = 0, v = 0; c < cols; c++, i++) {
     v = (v + raw[i] + (raw[n + i] << 8)) & 65535;
-    h[i] = v * unit;
+    h[i] = v;
   }
   return new Terrain(meta, h, raw.slice(2 * n));
 }
@@ -128,8 +129,8 @@ export async function loadTerrain(region, onProgress = () => {}) {
     if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
     return res;
   };
-  const meta = await (await get(`terrain/${region}.json`)).json();
-  const res = await get(`terrain/${region}.bin`), total = +res.headers.get('content-length') || 0;
+  const meta = await (await get(`world/${region}/region.json`)).json();
+  const res = await get(`world/${region}/ground.bin`), total = +res.headers.get('content-length') || 0;
   const parts = [], reader = res.body.getReader();
   for (let got = 0; ;) {
     const { done, value } = await reader.read();
@@ -137,5 +138,5 @@ export async function loadTerrain(region, onProgress = () => {}) {
     parts.push(value); got += value.length;
     if (total) onProgress(Math.min(1, got / total));
   }
-  return decode(meta, await new Blob(parts).arrayBuffer());
+  return decode({ ...meta, region }, await new Blob(parts).arrayBuffer());
 }
