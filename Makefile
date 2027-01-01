@@ -10,7 +10,7 @@ help: ## Show targets
 # Each target fails loudly until the project defines it: a silent pass would be a
 # gate that checks nothing.
 test: ## Project checks (CI's required gate)
-	@echo "no tests yet — define 'test' in Makefile"; exit 1
+	node --test test/*.test.js
 
 up: ## Start paid resources (live workflow only)
 	@echo "not defined for this project"; exit 1
